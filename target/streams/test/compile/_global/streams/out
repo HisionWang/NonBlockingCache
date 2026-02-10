@@ -1,0 +1,5 @@
+[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/test/scala/CacheSpec.scala:87:58: value toHexString is not a member of BigInt[0m
+[0m[[0m[31merror[0m] [0m[0mdid you mean toString?[0m
+[0m[[0m[31merror[0m] [0m[0m          println(s"DATA OK at cycle $i, data = 0x${data.toHexString}")[0m
+[0m[[0m[31merror[0m] [0m[0m                                                         ^[0m
+[0m[[0m[31merror[0m] [0m[0mone error found[0m
