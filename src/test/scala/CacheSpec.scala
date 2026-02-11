@@ -4,29 +4,34 @@ import org.scalatest.flatspec.AnyFlatSpec
 
 class CacheSpec extends AnyFlatSpec with ChiselScalatestTester {
 
-  behavior of "NonBlockingCache"
+  behavior of "FakeRam"
 
-  it should "accept multiple misses" in {
+  it should "run with random memory timing" in {
 
-    test(new NonBlockingCache).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
+    test(new NonBlockingCache)
+      .withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
 
       dut.clock.setTimeout(0)
 
+      val ram = new FakeNonBlockingRAM(dut)
+      val cpu = new FakeCPU(dut, 100)
+
       dut.reset.poke(true.B)
-      dut.clock.step(5)
+      dut.clock.step(0)
       dut.reset.poke(false.B)
 
-      for(i <- 0 until 10){
+      for (cycle <- 0 until 500) {
+        println(s"cycle = $cycle")
 
-        dut.io.req.poke(true.B)
-        dut.io.addr.poke((0x1000 + i*64).U)
 
-        dut.io.mem_addr_ok.poke(true.B)
-        dut.io.mem_data_ok.poke(true.B)
-        dut.io.mem_rdata.poke("h1122334455667788".U)
+        cpu.step(cycle)
+        ram.step(cycle)
 
         dut.clock.step(1)
       }
     }
   }
+
 }
+
+

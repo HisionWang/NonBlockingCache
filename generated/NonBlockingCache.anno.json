@@ -1,0 +1,26 @@
+[
+  {
+    "class":"firrtl.EmitCircuitAnnotation",
+    "emitter":"firrtl.VerilogEmitter"
+  },
+  {
+    "class":"firrtl.transforms.BlackBoxTargetDirAnno",
+    "targetDir":"generated"
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~NonBlockingCache|NonBlockingCache>io_rdata",
+    "sources":[
+      "~NonBlockingCache|NonBlockingCache>io_addr",
+      "~NonBlockingCache|NonBlockingCache>io_req"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~NonBlockingCache|NonBlockingCache>io_data_ok",
+    "sources":[
+      "~NonBlockingCache|NonBlockingCache>io_req",
+      "~NonBlockingCache|NonBlockingCache>io_addr"
+    ]
+  }
+]

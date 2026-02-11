@@ -17,8 +17,8 @@ class CacheTag extends Module {
   })
 
   val tagMem =
-    RegInit(VecInit(Seq.fill(4)(
-      VecInit(Seq.fill(64)(0.U(36.W)))
+    RegInit(VecInit( Seq.fill(4)(
+      VecInit( Seq.fill(64) (0.U(36.W))  )
     )))
 
   val valid =
