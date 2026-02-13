@@ -1,8 +1,8 @@
-[0m[[0m[0mdebug[0m] [0m[0mRunning TaskDef(CacheSpec, org.scalatest.tools.Framework$$anon$1@6a415ce7, false, [SuiteSelector])[0m
+[0m[[0m[0mdebug[0m] [0m[0mRunning TaskDef(CacheSpec, org.scalatest.tools.Framework$$anon$1@6f255881, false, [SuiteSelector])[0m
 [0m[[0m[0minfo[0m] [0m[0m[32mCacheSpec:[0m[0m
 [0m[[0m[0minfo[0m] [0m[0m[32mFakeRam[0m[0m
 [0m[[0m[0minfo[0m] [0m[0m[32m- should run with random memory timing[0m[0m
-[0m[[0m[0minfo[0m] [0m[0m[36mRun completed in 9 seconds, 384 milliseconds.[0m[0m
+[0m[[0m[0minfo[0m] [0m[0m[36mRun completed in 1 minute, 16 seconds.[0m[0m
 [0m[[0m[0minfo[0m] [0m[0m[36mTotal number of tests run: 1[0m[0m
 [0m[[0m[0minfo[0m] [0m[0m[36mSuites: completed 1, aborted 0[0m[0m
 [0m[[0m[0minfo[0m] [0m[0m[36mTests: succeeded 1, failed 0, canceled 0, ignored 0, pending 0[0m[0m

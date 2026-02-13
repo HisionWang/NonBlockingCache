@@ -1,7 +1,6 @@
-[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/test/scala/FakeNonBlockingRAM.scala:76:52: too many arguments (found 4, expected 3) for method apply: (addr: BigInt, rdaddr: BigInt, readyCycle: Long): FakeNonBlockingRAM.this.PendingReq in object PendingReq[0m
-[0m[[0m[31merror[0m] [0m[0m        pending += PendingReq(addr,rdaddr,sendReq, ready)[0m
-[0m[[0m[31merror[0m] [0m[0m                                                   ^[0m
-[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/test/scala/FakeNonBlockingRAM.scala:105:40: value sendReq is not a member of FakeNonBlockingRAM.this.PendingReq[0m
-[0m[[0m[31merror[0m] [0m[0m      dut.io.mem_sendReq_back.poke(req.sendReq.U)[0m
-[0m[[0m[31merror[0m] [0m[0m                                       ^[0m
-[0m[[0m[31merror[0m] [0m[0mtwo errors found[0m
+[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/test/scala/FakeCPU.scala:25:58: type mismatch;[0m
+[0m[[0m[31merror[0m] [0m[0m found   : String[0m
+[0m[[0m[31merror[0m] [0m[0m required: Int, Long, Byte, Short, BigInt[0m
+[0m[[0m[31merror[0m] [0m[0m    println(f"Generated hot base $i: tag=0x${tag.toString(16)}%09x, index=0x$index%02x")[0m
+[0m[[0m[31merror[0m] [0m[0m                                                         ^[0m
+[0m[[0m[31merror[0m] [0m[0mone error found[0m

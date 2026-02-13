@@ -15,10 +15,14 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
   // internal memory storage
   //--------------------------------------------------
 
-  val memory = Array.tabulate(RAM_LINES) { i =>
-    BigInt(i)
-  }
+  // 使用固定种子以便重现测试结果
+  val seed = 3424
+  val rng = new Random(seed)
 
+  val memory = Array.tabulate(RAM_LINES) { i =>
+    // 生成随机的64位BigInt（0 到 2^64-1）
+    BigInt(512, rng)
+  }
 
 
   //--------------------------------------------------
@@ -70,7 +74,6 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
 
 
         dut.io.mem_addr_ok.poke(true.B)
-
         val ready =
           cycle + randDelay(5,20)
 
@@ -96,7 +99,7 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
 
       val lineAddr =
       //  (req.addr >> 6).toInt % RAM_LINES
-        (req.addr).toInt % RAM_LINES
+        req.addr.mod(RAM_LINES).toInt
 
       val data = memory(lineAddr)
 
