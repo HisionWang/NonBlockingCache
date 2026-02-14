@@ -2,7 +2,10 @@ import chisel3._
 import chiseltest._
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
-
+import utils.DataUtils._  // 导入所有函数
+import utils.MemoryData._
+import scala.util.Using
+import java.io.{PrintWriter, File}
 //------------------------------------------------------------
 // Fake CPU model (Testbench side only)
 //------------------------------------------------------------
@@ -16,50 +19,52 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
     addr: BigInt,
     rdIdx: Int
   )
+  val seed = 3424
+  private val rng = new Random(seed)
 
   // 生成热点地址基址
   val hotBases: Vector[BigInt] = Vector.tabulate(8) { i =>
-    val tag = BigInt(36, Random) | (BigInt(1) << 35)
-    val index = Random.nextInt(1 << 6)
+    val tag = BigInt(36, rng) | (BigInt(1) << 35)
+    val index = rng.nextInt(1 << 6)
     val base = (tag << 12) | (BigInt(index) << 6)
     //println(f"Generated hot base $i: tag=0x${tag.toString(16)}%09x, index=0x$index%02x")
     base
   }
 
   // 生成冲突index（只包含index部分，offset为0）
-  val conflictIndices: Vector[BigInt] = Vector.tabulate(4) { i =>
-    val index = Random.nextInt(1 << 6)
+  val conflictIndices: Vector[BigInt] = Vector.tabulate(1) { i =>
+    val index = rng.nextInt(1 << 6)
     val base = BigInt(index) << 6  // index<<6，offset部分为0
     //println(f"Generated conflict index $i: 0x$index%02x")
     base
   }
 
   // 地址生成函数
-  def randomAddrWithLocality(hotBases: Vector[BigInt], localityRatio: Double = 0.3): BigInt = {
+  def randomAddrWithLocality(hotBases: Vector[BigInt], localityRatio: Double = 0.8): BigInt = {
     val offsetBits = 6
     val indexBits = 6
     val tagBits = 36
 
-    val rand = Random.nextDouble()
+    val rand = rng.nextDouble()
 
     if (rand < localityRatio * 0.7 && hotBases.nonEmpty) {
       // 70%的局部性：相同tag+index，不同offset
-      val base = hotBases(Random.nextInt(hotBases.size))
-      val offset = BigInt(Random.nextInt(1 << offsetBits))
+      val base = hotBases(rng.nextInt(hotBases.size))
+      val offset = BigInt(rng.nextInt(1 << offsetBits))
       base | offset
     } else if (rand < localityRatio && conflictIndices.nonEmpty) {
       // 30%的局部性：使用冲突index，但生成新的tag
-      val baseIndexOnly = conflictIndices(Random.nextInt(conflictIndices.size))
+      val baseIndexOnly = conflictIndices(rng.nextInt(conflictIndices.size))
       // 提取index部分
       val index = (baseIndexOnly >> 6) & ((1 << indexBits) - 1)
-      val tag = BigInt(tagBits, Random) | (BigInt(1) << (tagBits - 1))
-      val offset = BigInt(Random.nextInt(1 << offsetBits))
+      val tag = BigInt(tagBits, rng) | (BigInt(1) << (tagBits - 1))
+      val offset = BigInt(rng.nextInt(1 << offsetBits))
       (tag << (indexBits + offsetBits)) | (index << offsetBits) | offset
     } else {
       // 完全随机生成地址
-      val tag = BigInt(tagBits, Random) | (BigInt(1) << (tagBits - 1))
-      val index = Random.nextInt(1 << indexBits)
-      val offset = BigInt(Random.nextInt(1 << offsetBits))
+      val tag = BigInt(tagBits, rng) | (BigInt(1) << (tagBits - 1))
+      val index = rng.nextInt(1 << indexBits)
+      val offset = BigInt(rng.nextInt(1 << offsetBits))
       (tag << (indexBits + offsetBits)) | (BigInt(index) << offsetBits) | offset
     }
   }
@@ -70,16 +75,24 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
   var randomAccessCount = 0
 
   for (_ <- 0 until reqNum) {
-  val addr = randomAddrWithLocality(hotBases, localityRatio = 0.8)
-    val rdIdx = Random.nextInt(32)
+    val addr = randomAddrWithLocality(hotBases, localityRatio = 0.8)
+    val rdIdx = rng.nextInt(32)
     requests += CPUReq(addr, rdIdx)
   }
-
-  println("========== CPU INIT REQUESTS ==========")
+  //countdown(3, 1)
+  println("Generating RAM data in ./TestData/Ram.txt ......")
+  printMemory()
+  //countdown(3, 2)
+  val pw = new PrintWriter(new File("./TestData/Req.txt"))
+  println("Generating request data in ./TestData/Ram.txt ......")
+  pw.println("========== CPU INIT REQUESTS ==========")
   requests.zipWithIndex.foreach { case (r, i) =>
-    println(f"REQ$i%02d : addr=0x${r.addr.toString(16)} rd=${r.rdIdx}")
+    pw.println(f"REQ$i%02d : addr=0x${r.addr.toString(16)} rd=${r.rdIdx}")
   }
-  println("=======================================")
+  pw.println("=======================================")
+  //countdown(3, 3)
+  pw.close()
+  println("Start testing ......")
 
 
   private var sendPtr = 0
@@ -102,6 +115,10 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
 
       if (dut.io.addr_ok.peekBoolean()) {
         //println(s"HI3")
+
+        println(
+          f" "
+        )
         
         println(
           f"[CPU ] [Time ${dut.io.counter.peekInt()}] SEND REQ${sendPtr} addr=0x${req.addr.toString(16)} rd=${req.rdIdx}"
@@ -110,7 +127,7 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
         sendPtr += 1
 
         if (sendPtr < requests.length){
-            sending = Random.nextBoolean() //决定下一个周期还发不发
+            sending = rng.nextBoolean() //决定下一个周期还发不发
         }
         else{
             sending = false
@@ -119,7 +136,7 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
 
     } else {
       if (sendPtr < requests.length) {
-        sending = Random.nextBoolean()
+        sending = rng.nextBoolean()
       }
     }
 
@@ -128,24 +145,62 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
       val data  = dut.io.rdata.peekInt()
       val rdIdx = dut.io.rd_idx_out.peekInt()
       val sendReq = dut.io.sendReq_out.peekInt()
-
+      println(
+          f" "
+        )
+      println(
+        f"[CPU ] [Time ${dut.io.counter.peekInt()}] WRITEBACK ${sendReq}th Req rd=$rdIdx data=0x${data.toString(16)}"
+      )
 
       if (dut.io.dataOK_fromCache_Debug.peekBoolean()) {
         println(
-          f"★-----Hit Result"
+          f"  ★-Hit"
         )
       }
 
       if (dut.io.dataOK_fromMem_Debug.peekBoolean()) {
         println(
-          f"✘-----Miss Result"
+          f"  ✘-Miss"
         )
       }
-        
+      val req_verify    = requests(sendReq.toInt )
+      val addr_veritfy  = req_verify.addr
+      //println(s"  Addr_veritfy   ->  0x${format64Hex(addr_veritfy)}")
+      val rdIdx_veritfy = req_verify.rdIdx
 
-      println(
-        f"[CPU ] [Time ${dut.io.counter.peekInt()}] WRITEBACK ${sendReq}th Req rd=$rdIdx data=0x${data.toString(16)}"
-      )
+      val shifted = addr_veritfy >> 6
+      val lineAddr = {
+        val mod = shifted % RAM_LINES
+        if (mod >= 0) mod.toInt
+        else (mod + RAM_LINES).toInt  // 将负数转换为正数
+      }
+      val data_veritfy = memory(lineAddr.toInt)
+      
+      val bankIndex = ((addr_veritfy >> 3) & 0x7).toInt  // 提取第3-5位（bank选择位）
+
+      // 从512位数据中提取对应的64位bank
+
+      val selectedDataVerify = extractBankFrom512(data_veritfy, bankIndex)
+
+
+      println(f"  [VERIFY] SendReq: $sendReq")
+      // 在打印函数中使用
+      println(s"    LineIndex      ->  0x${format8Hex(lineAddr)}")
+      println(s"    BankIndex      ->  0x${format8Hex(bankIndex)}")
+      
+      println(s"    Actual     -> Data: 0x${format64Hex(data)}, RdIdx: $rdIdx")
+      //println(s"  Expected CacheLineData   ->  0x${format512Hex(data_veritfy)}")
+      
+      println(s"    Expected   -> Data: 0x${format64Hex(selectedDataVerify)}, RdIdx: $rdIdx_veritfy")
+
+      if(data == selectedDataVerify && rdIdx == rdIdx_veritfy){
+        println(s"    --------> PASS")
+      }else{
+        println(s"    --------> ERROR!!!")
+        sys.error(s"VERIFICATION FAILED!")
+      }
+
+
     }
   }
 }

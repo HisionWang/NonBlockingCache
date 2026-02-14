@@ -173,7 +173,7 @@ class CacheCtrl(
                            (dataOK_fromCache === 0.U) -> io.rdIdx_back_fromMem,
                           ))
     io.reqNum_toCPU     := MuxCase(0.U, Seq(
-                           (dataOK_fromCache === 1.U) -> reqNum_fromCPU_reg ,
+                           (dataOK_fromCache === 1.U) -> reqNum_fromCPU_reg,
                            (dataOK_fromCache === 0.U) -> io.reqNum_back_fromMem,
                           ))
                           

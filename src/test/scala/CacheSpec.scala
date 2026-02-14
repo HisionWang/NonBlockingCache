@@ -14,23 +14,17 @@ class CacheSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.clock.setTimeout(0)
 
       val ram = new FakeNonBlockingRAM(dut)
-      val cpu = new FakeCPU(dut, 80)
+      val cpu = new FakeCPU(dut, 200)
 
       dut.reset.poke(true.B)
       dut.clock.step(10) 
       dut.reset.poke(false.B)
    
-      for (cycle <- 0 until 600) {
-        //println(s"----cycle $cycle begein------------------------")
-
+      for (cycle <- 0 until 2000) {
+        //println(s"---- cycle $cycle ----")
         ram.step(cycle)
         cpu.step(cycle)
-        
         dut.clock.step(1)
-
-        //println(s"^^^^cycle $cycle end^^^^^^^^^^^^^^^^^^^^^^^^^^^")
-        //println(s" ")
-        //println(s" ")
       }
     }
   }

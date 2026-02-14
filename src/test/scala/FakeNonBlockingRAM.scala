@@ -2,6 +2,9 @@ import scala.collection.mutable
 import scala.util.Random
 import chiseltest._
 import chisel3._
+import utils.DataUtils._  // 导入所有函数
+import utils.MemoryData._
+import scala.math.BigInt
 class FakeNonBlockingRAM(dut: NonBlockingCache) {
 
   //--------------------------------------------------
@@ -9,7 +12,7 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
   //--------------------------------------------------
 
 
-  val RAM_LINES  = 256 //FakeRam的一共有256行 （8位地址）
+  val RAM_LINES  = 64
 
   //--------------------------------------------------
   // internal memory storage
@@ -19,10 +22,10 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
   val seed = 3424
   val rng = new Random(seed)
 
-  val memory = Array.tabulate(RAM_LINES) { i =>
-    // 生成随机的64位BigInt（0 到 2^64-1）
-    BigInt(512, rng)
-  }
+  //val memory = Array.tabulate(RAM_LINES) { i =>
+  //  // 生成随机的64位BigInt（0 到 2^64-1）
+  //  BigInt(512, rng)
+  //}
 
 
   //--------------------------------------------------
@@ -43,7 +46,7 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
   //--------------------------------------------------
 
   def randDelay(min:Int = 1, max:Int = 10): Int = {
-    Random.nextInt(max-min+1) + min
+    rng.nextInt(max-min+1) + min
   }
 
   //--------------------------------------------------
@@ -66,7 +69,7 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
     if (dut.io.mem_req.peekBoolean()) {
 
       // random addr accept
-      if (Random.nextBoolean()) {
+      if (rng.nextBoolean()) {
 
         val addr = dut.io.mem_addr.peekInt()
         val rdaddr = dut.io.mem_rdaddr.peekInt()
@@ -90,18 +93,22 @@ class FakeNonBlockingRAM(dut: NonBlockingCache) {
 
     if (readyList.nonEmpty) {
 
-      val idx = Random.nextInt(readyList.length)
+      val idx = rng.nextInt(readyList.length)
       val req = readyList(idx)
 
       //------------------------------------------------
       // address -> memory index
       //------------------------------------------------
 
-      val lineAddr =
+      val shifted = req.addr >> 6
+      val lineAddr = {
+        val mod = shifted % RAM_LINES
+        if (mod >= 0) mod.toInt
+        else (mod + RAM_LINES).toInt  // 将负数转换为正数
+      }
+      //val lineAddr =
       //  (req.addr >> 6).toInt % RAM_LINES
-        req.addr.mod(RAM_LINES).toInt
-
-      val data = memory(lineAddr)
+      val data = memory(lineAddr.toInt)
 
       dut.io.mem_data_ok.poke(true.B)
       dut.io.mem_addr_back.poke(req.addr.U)

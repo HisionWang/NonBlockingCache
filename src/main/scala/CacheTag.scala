@@ -169,28 +169,37 @@ when (reset.asBool) {
 }
 .otherwise {
 
-  when (hit_way0) {
-    lru(req_index) := Cat(
+  /*******************
+   * 访问cache有两种可能
+   * 凡是访问cache，必然伴随着访问 【某一Way】的【某一个Line】
+   * 1.可能是Hit命中了某一个Cache块
+   * 2.可能是未命中，数据回来之后开始Replace填充Cache块
+   *
+   * 以上两种方式都需要变化树指针，让这个Cache块的刚刚访问的这一Way的指针远离自己
+   ******************/
+
+  when (hit_way0 ||  (replace_cache && replacePointer(0)) ) {
+    lru(req_index) := Cat( //这里的地址待完善 
       1.U(1.W),     // b2
       1.U(1.W),     // b1
       lru(req_index)(0) // b0 不变
     )
   }
-  .elsewhen (hit_way1) {
+  .elsewhen (hit_way1 || (replace_cache && replacePointer(1))) {
     lru(req_index) := Cat(
       1.U(1.W),
       0.U(1.W),
       lru(req_index)(0)
     )
   }
-  .elsewhen (hit_way2) {
+  .elsewhen (hit_way2 || (replace_cache && replacePointer(2))) {
     lru(req_index) := Cat(
       0.U(1.W),
       lru(req_index)(1),
       1.U(1.W)
     )
   }
-  .elsewhen (hit_way3) {
+  .elsewhen (hit_way3 || (replace_cache && replacePointer(3))) {
     lru(req_index) := Cat(
       0.U(1.W),
       lru(req_index)(1),
