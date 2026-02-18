@@ -6,6 +6,7 @@ import utils.DataUtils._  // 导入所有函数
 import utils.MemoryData._
 import scala.util.Using
 import java.io.{PrintWriter, File}
+import GlobalVars._
 //------------------------------------------------------------
 // Fake CPU model (Testbench side only)
 //------------------------------------------------------------
@@ -19,7 +20,7 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
     addr: BigInt,
     rdIdx: Int
   )
-  val seed = 3424
+  val seed = randomSeed
   private val rng = new Random(seed)
 
   // 生成热点地址基址
@@ -121,7 +122,7 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
         )
         
         println(
-          f"[CPU ] [Time ${dut.io.counter.peekInt()}] SEND REQ${sendPtr} addr=0x${req.addr.toString(16)} rd=${req.rdIdx}"
+          f"[CPU ] SEND     [Time ${dut.io.counter.peekInt()}%3d] REQ [${sendPtr}%3d] addr=0x${req.addr.toString(16)} rd=${req.rdIdx}%2d"
         )
 
         sendPtr += 1
@@ -149,20 +150,9 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
           f" "
         )
       println(
-        f"[CPU ] [Time ${dut.io.counter.peekInt()}] WRITEBACK ${sendReq}th Req rd=$rdIdx data=0x${data.toString(16)}"
+        f"[CPU ] RECIEVE  [Time ${dut.io.counter.peekInt()}%3d] REQ [${sendReq}%3d] rd=${rdIdx}%2d data=0x${data.toString(16)}"
       )
 
-      if (dut.io.dataOK_fromCache_Debug.peekBoolean()) {
-        println(
-          f"  ★-Hit"
-        )
-      }
-
-      if (dut.io.dataOK_fromMem_Debug.peekBoolean()) {
-        println(
-          f"  ✘-Miss"
-        )
-      }
       val req_verify    = requests(sendReq.toInt )
       val addr_veritfy  = req_verify.addr
       //println(s"  Addr_veritfy   ->  0x${format64Hex(addr_veritfy)}")
@@ -183,15 +173,25 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
       val selectedDataVerify = extractBankFrom512(data_veritfy, bankIndex)
 
 
-      println(f"  [VERIFY] SendReq: $sendReq")
-      // 在打印函数中使用
-      println(s"    LineIndex      ->  0x${format8Hex(lineAddr)}")
-      println(s"    BankIndex      ->  0x${format8Hex(bankIndex)}")
-      
-      println(s"    Actual     -> Data: 0x${format64Hex(data)}, RdIdx: $rdIdx")
+
+      println("┌──────────────────────────────────────────────────────────────────┐")
+      println(f"│ [VERIFY] SendReq: $sendReq%-4d                                           │")
+      println("├──────────────────────────────────────────────────────────────────┤")
+      println(f"│ Addr        : 0x${format64Hex(addr_veritfy)}                                 │")
+      println(f"│ LineIndex   : 0x${format8Hex(lineAddr)}                                               │")
+      println(f"│ BankIndex   : 0x${format8Hex(bankIndex)}                                               │")
+      println("├──────────────────────────────────────────────────────────────────┤")
+      println(f"│ Expected    : Data: 0x${format64Hex(selectedDataVerify)} RdIdx: $rdIdx_veritfy%-2d                 │")
+      println(f"│ Actual      : Data: 0x${format64Hex(data)} RdIdx: $rdIdx%-2d                 │")
+      println("└──────────────────────────────────────────────────────────────────┘")
+
       //println(s"  Expected CacheLineData   ->  0x${format512Hex(data_veritfy)}")
+
+        
+        //println(s"  [CPU] lineAddr        ->  0x${format64Hex(lineAddr)}")
+        //println(s"  [CPU] CacheLineData   ->  0x${format512Hex(data_veritfy)}")
       
-      println(s"    Expected   -> Data: 0x${format64Hex(selectedDataVerify)}, RdIdx: $rdIdx_veritfy")
+      
 
       if(data == selectedDataVerify && rdIdx == rdIdx_veritfy){
         println(s"    --------> PASS")
@@ -199,6 +199,8 @@ class FakeCPU(dut: NonBlockingCache, reqNum: Int) {
         println(s"    --------> ERROR!!!")
         sys.error(s"VERIFICATION FAILED!")
       }
+
+      tested_num = tested_num + 1
 
 
     }

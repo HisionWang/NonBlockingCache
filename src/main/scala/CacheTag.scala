@@ -104,12 +104,6 @@ val validTag = Cat(1.U(1.W), req_tag)
   io.miss := miss
 
 
-
-
-
-
-
-
 /*--------------------tag存储-begin-------------------*/
 
   val replace_offset = io.replace_addr(OFFSET_MSB, OFFSET_LSB)
@@ -147,12 +141,12 @@ when (replace_cache && replacePointer(3)) {
 /*--------------------替换算法-begin-------------------*/
 
 /*
-Tree-PLRU:
+Tree-LRU:
           b2
         /    \
       b1      b0
      /  \    /  \
-   way0 way1 way2 way3
+  way0 way1 way2 way3
 
 */
 val lru = RegInit(
@@ -161,6 +155,7 @@ val lru = RegInit(
   ))
 )
 
+val use_index = Mux(hit.orR, req_index, replace_index)
 //更改lru逻辑
 when (reset.asBool) {
   for (i <- 0 until INDEX_NUM) {
@@ -179,30 +174,30 @@ when (reset.asBool) {
    ******************/
 
   when (hit_way0 ||  (replace_cache && replacePointer(0)) ) {
-    lru(req_index) := Cat( //这里的地址待完善 
+    lru(use_index) := Cat( //这里的地址待完善 
       1.U(1.W),     // b2
       1.U(1.W),     // b1
-      lru(req_index)(0) // b0 不变
+      lru(use_index)(0) // b0 不变
     )
   }
   .elsewhen (hit_way1 || (replace_cache && replacePointer(1))) {
-    lru(req_index) := Cat(
+    lru(use_index) := Cat(
       1.U(1.W),
       0.U(1.W),
-      lru(req_index)(0)
+      lru(use_index)(0)
     )
   }
   .elsewhen (hit_way2 || (replace_cache && replacePointer(2))) {
-    lru(req_index) := Cat(
+    lru(use_index) := Cat(
       0.U(1.W),
-      lru(req_index)(1),
+      lru(use_index)(1),
       1.U(1.W)
     )
   }
   .elsewhen (hit_way3 || (replace_cache && replacePointer(3))) {
-    lru(req_index) := Cat(
+    lru(use_index) := Cat(
       0.U(1.W),
-      lru(req_index)(1),
+      lru(use_index)(1),
       0.U(1.W)
     )
   }

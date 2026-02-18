@@ -4,6 +4,9 @@ import scala.math.BigInt
 import scala.util.Random
 import scala.util.Using
 import java.io.{PrintWriter, File}
+//import GlobalVars._
+
+
 object DataUtils {
   
   def generateCacheLine(index: Int): BigInt = {
@@ -20,6 +23,7 @@ object DataUtils {
     val shift = bankIdx * 64  
     (data512 >> shift) & ((BigInt(1) << 64) - 1)
   }
+
 
 
 
@@ -58,8 +62,9 @@ object DataUtils {
 }
 
 object MemoryData {
+
   // 使用固定种子
-  private val seed = 3424
+  val seed = 5454
   private val rng = new Random(seed)
   
   val RAM_LINES = 64

@@ -1,6 +1,4 @@
-[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/main/scala/CacheCtrl.scala:176:81: type mismatch;[0m
-[0m[[0m[31merror[0m] [0m[0m found   : chisel3.UInt[0m
-[0m[[0m[31merror[0m] [0m[0m required: String[0m
-[0m[[0m[31merror[0m] [0m[0m                           (dataOK_fromCache === 1.U) -> reqNum_fromCPU_reg + 1.U,[0m
-[0m[[0m[31merror[0m] [0m[0m                                                                                ^[0m
+[0m[[0m[31merror[0m] [0m[0m/mnt/d/myCPU_new/NonBlockingCache/src/main/scala/CacheCtrl.scala:184:31: not found: value miss_fromTag[0m
+[0m[[0m[31merror[0m] [0m[0m      when( io.req_fromCPU && miss_fromTag && mshr.io.cpu_can_accept ) {[0m
+[0m[[0m[31merror[0m] [0m[0m                              ^[0m
 [0m[[0m[31merror[0m] [0m[0mone error found[0m

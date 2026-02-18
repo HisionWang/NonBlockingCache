@@ -65,7 +65,7 @@ class CacheData(
       Way0_brams(n).io.wr_index := wr_index
       Way0_brams(n).io.wr_data  := wr_data
       
-      /*--读信号--*/ /*延迟一周期读出*/
+      /*--读信号--*/ /*单周期读出*/
       val rd_en    =  io.req && bank_sel(n) && io.hit_fromTag(0)
       val rd_index =  req_index
       val rd_data  =  Way0_brams(n).io.rd_data 
@@ -89,7 +89,7 @@ class CacheData(
       Way1_brams(n).io.wr_index := wr_index
       Way1_brams(n).io.wr_data  := wr_data
       
-      /*--读信号--*/ /*延迟一周期读出*/
+      /*--读信号--*/ /*单周期读出*/
       val rd_en    =  io.req && bank_sel(n) && io.hit_fromTag(1)
       val rd_index =  req_index
       val rd_data  =  Way1_brams(n).io.rd_data 
@@ -113,7 +113,7 @@ class CacheData(
       Way2_brams(n).io.wr_index := wr_index
       Way2_brams(n).io.wr_data  := wr_data
       
-      /*--读信号--*/ /*延迟一周期读出*/
+      /*--读信号--*/ /*单周期读出*/
       val rd_en    =  io.req && bank_sel(n) && io.hit_fromTag(2)
       val rd_index =  req_index
       val rd_data  =  Way2_brams(n).io.rd_data 
@@ -122,7 +122,7 @@ class CacheData(
       rdata_way2(n)         := rd_data
     }
 
-      /*第四路-cacheWay2*/
+  /*第四路-cacheWay2*/
   val Way3_brams = Seq.fill(CACHE_LINE)(Module(new CacheDualPortBRAM))
   val rdata_way3 = Wire(Vec(CACHE_LINE, UInt(64.W)))
 
@@ -137,7 +137,7 @@ class CacheData(
       Way3_brams(n).io.wr_index := wr_index
       Way3_brams(n).io.wr_data  := wr_data
       
-      /*--读信号--*/ /*延迟一周期读出*/
+      /*--读信号--*/ /*单周期读出*/
       val rd_en    =  io.req && bank_sel(n) && io.hit_fromTag(3)
       val rd_index =  req_index
       val rd_data  =  Way3_brams(n).io.rd_data 
@@ -145,7 +145,7 @@ class CacheData(
       Way3_brams(n).io.rd_index  := rd_index
       rdata_way3(n)         := rd_data
     }
-    //对以下数据进行选择
+    //对以下数据进行选择提取出想要的那64bits
     //val rdata_way0 
     //val rdata_way1 
     //val rdata_way2 
@@ -162,7 +162,6 @@ class CacheData(
 
     val hit_selected_data = Wire(UInt(64.W))
 
-    // 方法1: 使用when/elsewhen语句
     when(io.hit_fromTag(0)) {
       hit_selected_data := selected_way0_data
     }.elsewhen(io.hit_fromTag(1)) {
