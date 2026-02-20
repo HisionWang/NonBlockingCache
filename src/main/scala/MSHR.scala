@@ -3,7 +3,7 @@ import chisel3.util._
 
 /**
   * MSHR模块 - 非阻塞Cache的核心控制器
-  * 支持最多4个未完成的内存请求
+  * 支持最多4个非重合的未完成的内存请求 8个部分重合的内存请求 （mshrtable：4项 loadtable：8项）
   * 只支持读操作，不支持写操作
   */
 class MSHRModule extends Module {
@@ -79,18 +79,18 @@ class MSHRModule extends Module {
   /*===========================================
     2. Load表项定义
   ===========================================*/
-  val LOAD_ENTRIES = 4
-  val LOAD_ID_WIDTH = 2
+  val LOAD_ENTRIES = 8
+  val LOAD_ID_WIDTH = 3
   
   // Load表项数据结构
   class LoadEntry extends Bundle {
     val valid         = Bool()                // 【该表项是否还有load请求（是否空余）】
     val mshr_id       = UInt(MSHR_ID_WIDTH.W) // 【指示该load请求被包括在哪个MSHR表项中】
     val req_id        = UInt(16.W)            // 【该load请求的唯一标识】：便于从Mem回来的数据找他
-    val req_idx        = UInt(5.W)            // 回写寄存器
+    val req_idx        = UInt(5.W)            // 【回写寄存器】
     val data          = UInt(64.W)            // 【该load请求的数据】
     val data_valid    = Bool()                // 【该请求是否已接收到数据】
-    val offset        = UInt(3.W)                // 【块内偏移】
+    val offset        = UInt(3.W)             // 【块内偏移】
     val returned_cpu  = Bool()                // 【该表项的数据是否已成功返还给CPU】
   }
   
@@ -149,11 +149,11 @@ class MSHRModule extends Module {
   val addr_match_any = addr_match_vec.reduce(_ || _)   //是否匹配某一个
   val match_mshr_id = PriorityEncoder(addr_match_vec)  //编码找出是哪一个表项与现有的请求重合
 
-  //    b.新miss请求必然会写入load table中 只需检测该表项是否非空
+  //    b.新miss请求必然会写入load table中 只需检测该表项是否非满
   val load_free_vec = load_entries.zipWithIndex.map { case (entry, i) =>
-    !entry.valid //|| (entry.data_valid && entry.returned_cpu)  // 找出空闲的表项或已完成的表项【提高性能】******************先不加*应该会被后面优先级高的清零顶开了
+    !entry.valid //|| (entry.data_valid && entry.returned_cpu)  // 找出空闲的表项或已完成的表项******************先不加*应该会被后面优先级高的清零顶开了
   }
-  val load_free_any = load_free_vec.reduce(_ || _)     // 指示load table是否空闲
+  val load_free_any = load_free_vec.reduce(_ || _)     // 指示load table是否有空闲
   
   //    c.综合以上两table的条件，指示能否接受新miss请求的条件
   val can_accept_new = ( !mshr_full && !load_full ) || (addr_match_any && load_free_any) // 非空 或者 地址匹配且load table非空 即可接收新miss
@@ -181,7 +181,7 @@ class MSHRModule extends Module {
   // 写Load信号：总是需要写Load Table
   val write_load = io.cpu_req_valid && can_accept_new && load_free_any
   
-  // 确定MSHR ID：如果地址重合，使用已存在的；否则使用新的
+  // 确定MSHR ID：如果地址重合，使用已存在的请求的地址；否则使用新的
   val allocated_mshr_id = Mux(addr_match_any, match_mshr_id, mshr_free_id)
   
   // 更新MSHR表项
@@ -195,16 +195,15 @@ class MSHRModule extends Module {
   }
   
   // 更新Load表项
-  //这里还有一点就是，在只写load table的情况下（mshr已经有了相应的请求）
-  //这个时候就可能出现，这个新请求写入load table的时机 和 那个请求返回来的时机 是同一个周期
-  //所以在这里需要进行一个对比判断是否有这种情况，如果有直接写入返回的数据
-  //不然这一条数据会被一直卡在那里，或者后面得到错误的数据
-
-  /*------以下实际上是-------*/
+  //这里还有一点需要注意的就是，在只写load table的情况下（mshr table已经有了重合的请求）
+  //这个时候就可能出现，这个新请求写入load table的时机 和 重合请求返回来的时机 是同一个周期
+  //所以在这里需要进行一个对比判断是否有这种情况，如果有直接把返回的数据写入load table
+  //不然新请求会被一直卡在那里，或者后面得到其他请求的错误的数据
 
   val rsp_match_any = Wire(Bool())
   val rsp_match_id  = Wire(UInt(MSHR_ID_WIDTH.W))
 
+  //判断是否会出现时机重合的情况
   val match_rsp = io.mem_rsp_valid && rsp_match_any && (mshr_entries(rsp_match_id).addr(47,6) === io.cpu_req_addr(47,6))
 
   val special_data_valid = Mux(match_rsp, true.B, false.B)
@@ -273,9 +272,8 @@ class MSHRModule extends Module {
          !load_entries(i).data_valid && 
          (load_entries(i).mshr_id === rsp_match_id)) { //判断该返回的数据是否是该项需要的数据
       
-      // 提取地址的[5:3]位选择64位数据
-      //val req_addr = mshr_entries(rsp_match_id).addr
-      val bank_sel = load_entries(i).offset  // 3位，0-7
+      // 根据地址的[5:3]位选择64位数据
+      val bank_sel = load_entries(i).offset
       
       // 从512位数据中选择对应的64位
       val selected_data = Wire(UInt(64.W))
@@ -289,7 +287,7 @@ class MSHRModule extends Module {
   }
   
   /*===========================================
-    7. 任务D：写Cache操作 为缩减传播延迟，不依据外面的dataOK写cache，依据表项的信号写
+    7. 任务D：写Cache操作 为缩减传播延迟，不依据内存的dataOK写cache，依据表项的written_cache信号写
   ===========================================*/
   // 查找可以写Cache的MSHR表项：数据有效但未写Cache
   val can_write_cache_vec = mshr_entries.zipWithIndex.map { case (entry, i) =>
@@ -299,7 +297,7 @@ class MSHRModule extends Module {
   val can_write_cache_id = OHToUInt(can_write_cache_oh)
   val can_write_cache_any = can_write_cache_vec.reduce(_ || _)
   
-  // 写Cache接口
+  // 写Cache Data Tag接口
   io.cache_wr_valid := can_write_cache_any
   io.cache_wr_addr := Mux1H(can_write_cache_oh, mshr_entries.map(_.addr))
   io.cache_wr_data := Mux1H(can_write_cache_oh, mshr_entries.map(_.data))
@@ -338,14 +336,7 @@ class MSHRModule extends Module {
   for (i <- 0 until MSHR_ENTRIES) {
     val mshr_entry = mshr_entries(i)
     
-    // 不需要检查该MSHR关联的所有Load请求是否都已完成
-    // 前面是广播信号
-    //val all_loads_complete = load_entries.zipWithIndex.map { case (load_entry, j) =>
-    //  !load_entry.valid || (load_entry.mshr_id =/= i.U) || 
-    //  (load_entry.data_valid && load_entry.returned_cpu)
-    //}.reduce(_ && _)
-    
-    when(mshr_entry.valid && mshr_entry.written_cache && !write_mshr ) { //后面发现的BUG，清零操作和初始化写操作可能同时进行
+    when(mshr_entry.valid && mshr_entry.written_cache && !write_mshr ) { //&& !write_mshr：后面发现的BUG，清零操作和初始化写操作可能同时进行
       mshr_entries(i).valid := false.B
       mshr_entries(i).issued := false.B
       mshr_entries(i).data_valid := false.B
@@ -370,4 +361,6 @@ class MSHRModule extends Module {
       load_entries(i).returned_cpu := false.B
     }
   }
+
+
 }

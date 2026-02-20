@@ -5,9 +5,9 @@ import GlobalVars._
 import scala.util.control.Breaks._
 class CacheSpec extends AnyFlatSpec with ChiselScalatestTester {
 
-  behavior of "FakeRam"
+  behavior of "Non-BlockingCache"
 
-  it should "run with random memory timing" in {
+  it should "using random delays through randomly generated test cases" in {
 
     test(new NonBlockingCache(6,36,6))
       .withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
@@ -21,13 +21,14 @@ class CacheSpec extends AnyFlatSpec with ChiselScalatestTester {
       dut.clock.step(10) 
       dut.reset.poke(false.B)
       var stopEarly = false
+
       for (cycle <- 0 until TEST_CYCEL if !stopEarly) {
         //println(s"---- cycle $cycle ----")
         ram.step(cycle)
         cpu.step(cycle)
         dut.clock.step(1)
         if(tested_num == TEST_NUM){
-          stopEarly = true
+          stopEarly = true //全部测试结束后立即停止
         }
       }
       
@@ -37,5 +38,3 @@ class CacheSpec extends AnyFlatSpec with ChiselScalatestTester {
   }
 
 }
-
-

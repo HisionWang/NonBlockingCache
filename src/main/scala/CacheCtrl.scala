@@ -10,30 +10,25 @@ class CacheCtrl(
 
   val io = IO(new Bundle {
 
-    /*该模块用于处理缺失*/
-
     //1.接收来自于CPU端口的请求数据
         
     val req_fromCPU       = Input(Bool())
-
-    
     val req_addr_fromCPU  = Input(UInt(48.W))
     val rdIdx_fromCPU     = Input(UInt( 5.W))
     val reqNum_fromCPU    = Input(UInt(16.W))
-    
     
     //2.向外层RAM的接口
         //(1).传出
     val req_toMem      = Output(Bool())//OK
     val addr_toMem     = Output(UInt(48.W))//OK
-    val rdIdx_toMem    = Output(UInt(5.W))//OK
+    //val rdIdx_toMem    = Output(UInt(5.W))//OK
     val reqNum_toMem   = Output(UInt(16.W))//OK
         //(2).输入
     val addr_ok_fromMem       = Input(Bool())
     val data_ok_fromMem       = Input(Bool())
-    val data_valid_fromMem       = Input(Bool())
-    val addr_back_fromMem     = Input(UInt(48.W))
-    val rdIdx_back_fromMem    = Input(UInt(5.W))
+    val data_valid_fromMem    = Input(Bool())
+    //val addr_back_fromMem     = Input(UInt(48.W))
+    //val rdIdx_back_fromMem    = Input(UInt(5.W))
     val reqNum_back_fromMem   = Input(UInt(16.W))
     val rdata_fromMem         = Input(UInt( 64.W))
     
@@ -48,12 +43,11 @@ class CacheCtrl(
       //向data块出传入新的数据行
     val newCacheline   = Output(UInt(512.W))
 
-      //(2)读 /*------！！！！------*/
+      //(2)读 /*------（使能在tag中自己生成其实就是hit信号）------*/
     val reqAddr_toData   = Output(UInt(48.W)) //OK
     val rdata_fromData   = Input(UInt(64.W))  //OK
 
-
-    //4.总控与CPU端的握手信号及具体数据
+    //4.Ctrl总控与CPU端的握手信号及具体数据
     val addr_ok_toCPU    = Output(Bool())
     val data_ok_toCPU    = Output(Bool()) //OK
     
@@ -61,65 +55,25 @@ class CacheCtrl(
     val rdIdx_toCPU      = Output(UInt(5.W)) //OK
     val reqNum_toCPU     = Output(UInt(16.W)) //OK
 
-
     //debug port
-    val dataOK_fromCache_Debug    = Output(Bool())
-    val dataOK_fromMem_Debug    = Output(Bool())
+    //val dataOK_fromCache_Debug    = Output(Bool())
+    //val dataOK_fromMem_Debug    = Output(Bool())
   })
-
-  io.dataOK_fromCache_Debug    := 0.U
-  io.dataOK_fromMem_Debug      := 0.U
 
   val mshr =Module(new MSHRModule())
   dontTouch(mshr.io)
 
-      /*----- 来自CPU的请求接口 -----*/
-  //mshr.io.cpu_req_valid         //= Input(Bool())           // CPU请求有效
-  //mshr.io.cpu_req_addr          //= Input(UInt(48.W))       // CPU请求地址
-  //mshr.io.cpu_req_id            //= Input(UInt(16.W))       // CPU请求ID（唯一标识）
-  //mshr.io.cpu_req_idx            //= Input(UInt(16.W))       // CPU请求ID（唯一标识）
-  //mshr.io.cpu_can_accept             //= Output(Bool())         // 能否接受新的miss请求
-  
-      /*----- 内存请求接口 -----*/
-  //mshr.io.mem_req_valid          //= Output(Bool())          // 内存请求有效
-  //mshr.io.mem_req_addr           //= Output(UInt(48.W))      // 内存请求地址
-  //mshr.io.mem_req_id             //= Output(UInt(16.W))      // 内存请求ID
-  //mshr.io.mem_req_ready         //= Input(Bool())           // 内存请求是否被接受
-  
-      /*----- 内存响应接口 -----*/
-  //mshr.io.mem_rsp_valid //= Input(Bool())           // 内存响应有效
-  //mshr.io.mem_rsp_data  //= Input(UInt(512.W))      // 内存响应数据（512位）
-  //mshr.io.mem_rsp_id    //= Input(UInt(16.W))       // 内存响应ID
-  
-      /*----- Cache写接口 -----*/
-  //mshr.io.cache_wr_valid //= Output(Bool())         // Cache写使能
-  //mshr.io.cache_wr_addr  //= Output(UInt(48.W))     // Cache写地址
-  //mshr.io.cache_wr_data  //= Output(UInt(512.W))    // Cache写数据
-  
-      /*----- 返回CPU的数据接口 -----*/
-  //mshr.io.cpu_rsp_valid               //= Output(Bool())          // CPU响应有效
-  //mshr.io.cpu_rsp_data                //= Output(UInt(64.W))      // CPU响应数据（64位）
-  //mshr.io.cpu_rsp_id                  //= Output(UInt(16.W))      // CPU响应ID
-  //mshr.io.cpu_rsp_idx                  //= Output(UInt(16.W))      // CPU响应ID
-  //mshr.io.cpu_rsp_ready               //= Input(Bool())           // CPU响应是否被接受
-  
-      /*----- 调试接口 -----*/
-  //mshr.io.debug_mshr_full                  //= Output(Bool())       // MSHR是否已满
-  //mshr.io.debug_mshr_empty                 //= Output(Bool())       // MSHR是否为空
-//
-  //mshr.io.debug_load_full                  //= Output(Bool())       // MSHR是否已满
-  //mshr.io.debug_load_empty                 //= Output(Bool())       // MSHR是否为空
-
-
-  /*===========================================
-    1. 处理Hit的状态机
-       包括：对于来自CPU的Hit请求 以及 来自MSHR的已准备好的表项请求
-       这俩处理需要在同一状态机，因为他们可能同时发生
-  ===========================================*/
   object CacheState extends ChiselEnum {
     val IDLE, CPU_BACK_ADDROK, CPU_BACK_DATA, MSHR_OK, WRITE_MSHR = Value
   }
   import CacheState._
+
+  /*===========================================
+    1. 处理Hit的状态机
+       处理：对于来自CPU的Hit请求 以及 来自MSHR的已准备好的表项请求
+       这俩处理需要在同一状态机，因为他们可能同时发生
+  ===========================================*/
+
   val hitState = RegInit(IDLE)
   switch(hitState) {
 
@@ -154,8 +108,8 @@ class CacheCtrl(
   mshr.io.cpu_rsp_ready  := ( hitState === MSHR_OK )
 
   io.rdIdx_toCPU      := Mux(dataOK_fromCache,
-                                  rdIdx_fromCPU_reg,
-                                  mshr.io.cpu_rsp_idx
+                                  rdIdx_fromCPU_reg,  //Hit时数据来源于Cache中的Data
+                                  mshr.io.cpu_rsp_idx //mshr表项有准备好的数据时，来源于表项
                             )
 
   io.reqNum_toCPU     := Mux(dataOK_fromCache,
@@ -180,10 +134,9 @@ class CacheCtrl(
   val missState = RegInit(IDLE)
   switch(missState) {
     is(IDLE) {
-
+      //请求发生 请求缺失 mshr可以接收
       when( io.req_fromCPU && io.miss_fromTag && mshr.io.cpu_can_accept ) {
         missState := WRITE_MSHR
-
       }
 
     }
@@ -205,43 +158,30 @@ class CacheCtrl(
     3. MSHR向内存的请求接口
   ===========================================*/
 
-
-
-  io.rdIdx_toMem := 0.U
-
   io.req_toMem          := mshr.io.mem_req_valid   //= Output(Bool())          // 内存请求有效
   io.addr_toMem         := mshr.io.mem_req_addr    //= Output(UInt(48.W))      // 内存请求地址
   io.reqNum_toMem       := mshr.io.mem_req_id      //= Output(UInt(16.W))      // 内存请求ID
   mshr.io.mem_req_ready    := io.addr_ok_fromMem   //= Input(Bool())           // 内存请求是否被接受
 
-
-
   /*===========================================
     4. 内存响应到MSHR的接口 主要处理突发传输
   ===========================================*/
-  mshr.io.mem_rsp_id     := RegNext(io.reqNum_back_fromMem) //配合突发传输
-//Men输入：
-  //  io.data_ok_fromMem            // = Input(Bool())
-  //  io.data_valid_fromMem         // = Input(Bool())
-  //  io.rdata_fromMem              // = Input(UInt( 64.W))
-//MSHR输入：
-  //  mshr.io.mem_rsp_valid  := //= Input(Bool())           // 内存响应有效
-  //  mshr.io.mem_rsp_data   := //= Input(UInt(512.W))      // 内存响应数据（512位）
+  mshr.io.mem_rsp_id     := RegNext(io.reqNum_back_fromMem) //唯一标识：配合突发传输需要延迟一个周期
+  //Men输入：
+    //  io.data_ok_fromMem            // = Input(Bool())
+    //  io.data_valid_fromMem         // = Input(Bool())
+    //  io.rdata_fromMem              // = Input(UInt( 64.W))
+  //MSHR输入：
+    //  mshr.io.mem_rsp_valid  := //= Input(Bool())           // 内存响应有效
+    //  mshr.io.mem_rsp_data   := //= Input(UInt(512.W))      // 内存响应数据（512位）
 
-  // 突发传输计数器 (0-7)
+  // 突发传输
   val burst_counter = RegInit(0.U(3.W))
-  // 512位数据缓冲寄存器
-  //val data_buffer = RegInit(0.U(512.W))
-   // 响应有效寄存器
-  val rsp_valid_reg = RegInit(false.B)
-
   val data_buffer = Reg(Vec(8, UInt(64.W)))
-
+  val rsp_valid_reg = RegInit(false.B)
     // 当data_valid有效时，接收数据
   when(io.data_valid_fromMem) {
-
     data_buffer(burst_counter) := io.rdata_fromMem
-    
     // 更新计数器
     when(io.data_ok_fromMem) {
       // 最后一个数据，计数器复位
@@ -252,27 +192,20 @@ class CacheCtrl(
       burst_counter := burst_counter + 1.U
       rsp_valid_reg := false.B
     }
-
   }.otherwise {
     rsp_valid_reg := false.B
     for (i <- 0 until 8) {
       data_buffer(i) := 0.U
     }
   }
-
   mshr.io.mem_rsp_valid  := rsp_valid_reg
   mshr.io.mem_rsp_data   := Cat(
                             data_buffer(7), data_buffer(6), data_buffer(5), data_buffer(4),
                             data_buffer(3), data_buffer(2), data_buffer(1), data_buffer(0)
                           )
 
-
-
-    
-
-
   /*===========================================
-    5. MSHR写到Data的接口
+    5. MSHR写CacheData和CacheTag的接口
   ===========================================*/
 
   io.replace_cache  := mshr.io.cache_wr_valid 

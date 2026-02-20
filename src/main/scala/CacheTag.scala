@@ -55,7 +55,6 @@ class CacheTag(
   val req_tag    = io.req_addr(TAG_MSB, TAG_LSB)
 //2.利用index找的tag进行对比验证是否命中
 val validTag = Cat(1.U(1.W), req_tag)
-
   //1.Way0
   val tag_way0 = RegInit(
     VecInit(Seq.fill(INDEX_NUM)(
@@ -109,27 +108,18 @@ val validTag = Cat(1.U(1.W), req_tag)
   val replace_offset = io.replace_addr(OFFSET_MSB, OFFSET_LSB)
   val replace_index  = io.replace_addr(INDEX_MSB, INDEX_LSB)
   val replace_tag    = io.replace_addr(TAG_MSB, TAG_LSB) 
-  
-
-
   //当【新替换数据到来】且【替换指针指向this Way】
 when (replace_cache && replacePointer(0)) {
   tag_way0(replace_index) := Cat(1.U(1.W), replace_tag)
 }
-
-
   //当【新替换数据到来】且【替换指针指向this Way】
 when (replace_cache && replacePointer(1)) {
   tag_way1(replace_index) := Cat(1.U(1.W), replace_tag)
 }
-
-
   //当【新替换数据到来】且【替换指针指向this Way】
 when (replace_cache && replacePointer(2)) {
   tag_way2(replace_index) := Cat(1.U(1.W), replace_tag)
 }
-
-
   //当【新替换数据到来】且【替换指针指向this Way】
 when (replace_cache && replacePointer(3)) {
   tag_way3(replace_index) := Cat(1.U(1.W), replace_tag)
@@ -172,7 +162,6 @@ when (reset.asBool) {
    *
    * 以上两种方式都需要变化树指针，让这个Cache块的刚刚访问的这一Way的指针远离自己
    ******************/
-
   when (hit_way0 ||  (replace_cache && replacePointer(0)) ) {
     lru(use_index) := Cat( //这里的地址待完善 
       1.U(1.W),     // b2
@@ -202,11 +191,9 @@ when (reset.asBool) {
     )
   }
 }
-
 val b2 = lru(replace_index)(2)
 val b1 = lru(replace_index)(1)
 val b0 = lru(replace_index)(0)
-
 replacePointer :=
   Mux(!b2,
     Mux(!b1, 1.U, 2.U), /*0001:way0  0010:way1*/

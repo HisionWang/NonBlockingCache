@@ -1,0 +1,37 @@
+[0m[[0m[0mdebug[0m] [0m[0mPackaging /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/nonblockingcache_2.13-0.1.0-SNAPSHOT.jar ...[0m
+[0m[[0m[0mdebug[0m] [0m[0mInput file mappings:[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheCtrl$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheCtrl$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheCtrl$CacheState$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheCtrl$CacheState$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheCtrl.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheCtrl.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheData$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheData$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheData.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheData.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheDualPortBRAM$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheDualPortBRAM$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheDualPortBRAM.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheDualPortBRAM.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheIO.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheIO.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheTag$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheTag$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	CacheTag.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/CacheTag.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MSHRModule$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/MSHRModule$$anon$1.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MSHRModule$LoadEntry.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/MSHRModule$LoadEntry.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MSHRModule$MSHREntry.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/MSHRModule$MSHREntry.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	MSHRModule.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/MSHRModule.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	NonBlockingCache$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/NonBlockingCache$.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	NonBlockingCache$delayedInit$body.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/NonBlockingCache$delayedInit$body.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	NonBlockingCache.class[0m
+[0m[[0m[0mdebug[0m] [0m[0m	  /mnt/d/myCPU_new/NonBlockingCache/target/scala-2.13/classes/NonBlockingCache.class[0m
+[0m[[0m[0mdebug[0m] [0m[0mDone packaging.[0m
